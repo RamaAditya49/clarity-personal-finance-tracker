@@ -32,41 +32,30 @@ export function HomePage() {
     category: "all",
     dateRange: undefined,
   });
-  const fetchData = useCallback(async () => {
-    if (isLoading) { // Only set loading on the very first fetch
-      try {
-        const [transactionsData, categoriesData, budgetsData] = await Promise.all([
-          api<Transaction[]>("/api/transactions"),
-          api<Category[]>("/api/categories"),
-          api<Budget[]>("/api/budgets"),
-        ]);
-        setTransactions(transactionsData);
-        setCategories(categoriesData);
-        setBudgets(budgetsData);
-      } catch (error) {
-        console.error("Failed to fetch data:", error);
-        toast.error("Failed to load data. Please refresh the page.");
-      } finally {
+  const fetchData = useCallback(async (showLoadingSpinner = false) => {
+    if (showLoadingSpinner) {
+      setIsLoading(true);
+    }
+    try {
+      const [transactionsData, categoriesData, budgetsData] = await Promise.all([
+        api<Transaction[]>("/api/transactions"),
+        api<Category[]>("/api/categories"),
+        api<Budget[]>("/api/budgets"),
+      ]);
+      setTransactions(transactionsData);
+      setCategories(categoriesData);
+      setBudgets(budgetsData);
+    } catch (error) {
+      console.error("Failed to fetch data:", error);
+      toast.error("Failed to load data. Please refresh the page.");
+    } finally {
+      if (showLoadingSpinner) {
         setIsLoading(false);
       }
-    } else { // For subsequent fetches, don't show skeleton
-      try {
-        const [transactionsData, categoriesData, budgetsData] = await Promise.all([
-          api<Transaction[]>("/api/transactions"),
-          api<Category[]>("/api/categories"),
-          api<Budget[]>("/api/budgets"),
-        ]);
-        setTransactions(transactionsData);
-        setCategories(categoriesData);
-        setBudgets(budgetsData);
-      } catch (error) {
-        console.error("Failed to refetch data:", error);
-        toast.error("Failed to refresh data.");
-      }
     }
-  }, [isLoading]);
+  }, []);
   useEffect(() => {
-    fetchData();
+    fetchData(true);
   }, [fetchData]);
   const handleDeleteTransaction = async (id: string) => {
     try {

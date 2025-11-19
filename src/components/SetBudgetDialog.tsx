@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
@@ -54,13 +54,15 @@ export function SetBudgetDialog({
     },
   });
   const selectedCategoryId = form.watch("categoryId");
-  const currentBudget = useMemo(() => {
-    return budgets.find((b) => b.categoryId === selectedCategoryId);
-  }, [selectedCategoryId, budgets]);
-  // Update amount field when category changes
-  useState(() => {
-    form.setValue("amount", currentBudget ? currentBudget.amount / 100 : undefined);
-  });
+  // This effect updates the amount input when the selected category changes
+  useEffect(() => {
+    if (selectedCategoryId) {
+      const budget = budgets.find(b => b.categoryId === selectedCategoryId);
+      form.setValue("amount", budget ? budget.amount / 100 : undefined);
+    } else {
+      form.setValue("amount", undefined);
+    }
+  }, [selectedCategoryId, budgets, form]);
   const handleSubmit = async (values: BudgetFormValues) => {
     setIsSubmitting(true);
     try {
@@ -83,7 +85,12 @@ export function SetBudgetDialog({
     }
   };
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      if (!open) {
+        form.reset();
+        onClose();
+      }
+    }}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Set Monthly Budget</DialogTitle>
@@ -100,11 +107,7 @@ export function SetBudgetDialog({
                 <FormItem>
                   <FormLabel>Category</FormLabel>
                   <Select
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      const budget = budgets.find(b => b.categoryId === value);
-                      form.setValue("amount", budget ? budget.amount / 100 : undefined);
-                    }}
+                    onValueChange={field.onChange}
                     value={field.value}
                   >
                     <FormControl>

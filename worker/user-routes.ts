@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
 import { UserEntity, ChatBoardEntity, TransactionEntity, CategoryEntity, BudgetEntity } from "./entities";
-import { ok, bad, notFound, isStr } from './core-utils';
+import { ok, bad, notFound, isStr, Index } from './core-utils';
 import { z } from 'zod';
 import type { Transaction, Category, Budget } from "@shared/types";
 import { format } from "date-fns";
@@ -135,10 +135,12 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       month,
     };
     const budgetEntity = new BudgetEntity(c.env, budgetId);
+    const isNew = !(await budgetEntity.exists());
     await budgetEntity.save(budget);
-    // Add to index if it's a new budget
-    const index = new (BudgetEntity.getIndex())(c.env);
-    await index.add(budgetId);
+    if (isNew) {
+      const index = new Index<string>(c.env, BudgetEntity.indexName);
+      await index.add(budgetId);
+    }
     return ok(c, budget);
   });
   // USERS
