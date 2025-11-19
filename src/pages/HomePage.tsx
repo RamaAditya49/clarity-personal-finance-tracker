@@ -4,7 +4,7 @@ import { PlusCircle } from "lucide-react";
 import { SummaryCards } from "@/components/SummaryCards";
 import { TransactionList } from "@/components/TransactionList";
 import { CashflowChart } from "@/components/CashflowChart";
-import { AddTransactionSheet } from "@/components/AddTransactionSheet";
+import { EditTransactionSheet } from "@/components/EditTransactionSheet";
 import { api } from "@/lib/api-client";
 import { Transaction } from "@shared/types";
 import { Toaster, toast } from "sonner";
@@ -14,17 +14,20 @@ import {
   Filters,
 } from "@/components/TransactionFilters";
 import { isWithinInterval } from "date-fns";
+import { CategoryBreakdownChart } from "@/components/CategoryBreakdownChart";
 export function HomePage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [filters, setFilters] = useState<Filters>({
     type: "all",
     category: "all",
     dateRange: undefined,
   });
   const fetchTransactions = useCallback(async () => {
-    setIsLoading(true);
+    // Don't set loading to true on refetch, only initial load
+    if (transactions.length === 0) setIsLoading(true);
     try {
       const data = await api<Transaction[]>("/api/transactions");
       setTransactions(data);
@@ -34,7 +37,7 @@ export function HomePage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [transactions.length]);
   useEffect(() => {
     fetchTransactions();
   }, [fetchTransactions]);
@@ -47,6 +50,18 @@ export function HomePage() {
       console.error("Failed to delete transaction:", error);
       toast.error("Failed to delete transaction.");
     }
+  };
+  const handleEditTransaction = (transaction: Transaction) => {
+    setEditingTransaction(transaction);
+    setIsSheetOpen(true);
+  };
+  const handleAddTransaction = () => {
+    setEditingTransaction(null);
+    setIsSheetOpen(true);
+  };
+  const handleCloseSheet = () => {
+    setIsSheetOpen(false);
+    setEditingTransaction(null);
   };
   const allCategories = useMemo(() => {
     const categories = new Set(transactions.map((t) => t.category));
@@ -85,7 +100,7 @@ export function HomePage() {
             </div>
             <Button
               size="lg"
-              onClick={() => setIsSheetOpen(true)}
+              onClick={handleAddTransaction}
               className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95 w-full sm:w-auto"
             >
               <PlusCircle className="h-5 w-5" />
@@ -111,10 +126,18 @@ export function HomePage() {
                   onFilterChange={setFilters}
                   allCategories={allCategories}
                 />
-                <CashflowChart transactions={filteredTransactions} />
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                  <div className="lg:col-span-3">
+                    <CashflowChart transactions={filteredTransactions} />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <CategoryBreakdownChart transactions={filteredTransactions} />
+                  </div>
+                </div>
                 <TransactionList
                   transactions={filteredTransactions}
                   onDelete={handleDeleteTransaction}
+                  onEdit={handleEditTransaction}
                   isFiltered={isFiltered}
                 />
               </>
@@ -122,10 +145,11 @@ export function HomePage() {
           </main>
         </div>
       </div>
-      <AddTransactionSheet
+      <EditTransactionSheet
         isOpen={isSheetOpen}
-        onClose={() => setIsSheetOpen(false)}
+        onClose={handleCloseSheet}
         onSuccess={fetchTransactions}
+        initialData={editingTransaction}
       />
       <Toaster richColors position="top-right" />
       <footer className="py-6 text-center text-muted-foreground/80">

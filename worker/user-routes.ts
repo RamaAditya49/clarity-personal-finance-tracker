@@ -31,6 +31,24 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const created = await TransactionEntity.create(c.env, newTransaction);
     return ok(c, created);
   });
+  app.put('/api/transactions/:id', async (c) => {
+    const id = c.req.param('id');
+    const body = await c.req.json();
+    const parsed = transactionSchema.safeParse(body);
+    if (!parsed.success) {
+      return bad(c, 'Invalid transaction data');
+    }
+    const entity = new TransactionEntity(c.env, id);
+    if (!(await entity.exists())) {
+      return notFound(c, 'Transaction not found');
+    }
+    const updatedTransactionData: Transaction = {
+      id,
+      ...parsed.data,
+    };
+    await entity.save(updatedTransactionData);
+    return ok(c, updatedTransactionData);
+  });
   app.delete('/api/transactions/:id', async (c) => {
     const id = c.req.param('id');
     const deleted = await TransactionEntity.delete(c.env, id);

@@ -5,28 +5,25 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { TransactionForm } from "@/components/TransactionForm";
-import { TransactionFormValues } from "@/lib/validators";
+import {
+  TransactionForm,
+  TransactionFormValues,
+} from "@/components/TransactionForm";
 import { api } from "@/lib/api-client";
 import { toast } from "sonner";
 import { useState } from "react";
-import { Transaction, Category } from "@shared/types";
+import { Transaction } from "@shared/types";
 interface EditTransactionSheetProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
   initialData?: Transaction | null;
-  categories: {
-    income: Category[];
-    expense: Category[];
-  };
 }
 export function EditTransactionSheet({
   isOpen,
   onClose,
   onSuccess,
   initialData,
-  categories,
 }: EditTransactionSheetProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const handleSubmit = async (values: TransactionFormValues) => {
@@ -71,7 +68,7 @@ export function EditTransactionSheet({
   const isEditing = !!initialData;
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent className="space-y-4 sm:max-w-lg">
+      <SheetContent className="space-y-4">
         <SheetHeader>
           <SheetTitle>
             {isEditing ? "Edit Transaction" : "Add New Transaction"}
@@ -87,7 +84,6 @@ export function EditTransactionSheet({
           onCancel={onClose}
           isSubmitting={isSubmitting}
           initialData={formInitialData}
-          categories={categories}
         />
       </SheetContent>
     </Sheet>

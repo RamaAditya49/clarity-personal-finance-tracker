@@ -26,11 +26,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { Transaction } from "@shared/types";
 import {
   transactionFormSchema,
   TransactionFormValues,
 } from "@/lib/validators";
+import { useEffect } from "react";
 const categories = {
   income: ["Salary", "Freelance", "Investment", "Bonus", "Other"],
   expense: [
@@ -48,17 +48,18 @@ const categories = {
 interface TransactionFormProps {
   onSubmit: (values: TransactionFormValues) => void;
   onCancel?: () => void;
-  initialData?: Partial<Transaction>;
+  initialData?: TransactionFormValues;
   isSubmitting?: boolean;
 }
 export function TransactionForm({
   onSubmit,
   onCancel,
+  initialData,
   isSubmitting,
 }: TransactionFormProps) {
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: {
+    defaultValues: initialData || {
       type: "expense",
       amount: undefined,
       description: "",
@@ -66,7 +67,13 @@ export function TransactionForm({
       category: "",
     },
   });
+  useEffect(() => {
+    if (initialData) {
+      form.reset(initialData);
+    }
+  }, [initialData, form]);
   const transactionType = form.watch("type");
+  const isEditing = !!initialData;
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -76,7 +83,13 @@ export function TransactionForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Type</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
+              <Select
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  form.setValue("category", ""); // Reset category on type change
+                }}
+                defaultValue={field.value}
+              >
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select transaction type" />
@@ -142,7 +155,8 @@ export function TransactionForm({
                 <FormLabel>Category</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  defaultValue={field.value}
+                  value={field.value}
+                  key={transactionType}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -210,7 +224,13 @@ export function TransactionForm({
             </Button>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving..." : "Save Transaction"}
+            {isSubmitting
+              ? isEditing
+                ? "Updating..."
+                : "Saving..."
+              : isEditing
+              ? "Update Transaction"
+              : "Save Transaction"}
           </Button>
         </div>
       </form>

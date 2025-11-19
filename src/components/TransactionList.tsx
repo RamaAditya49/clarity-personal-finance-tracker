@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2 } from "lucide-react";
+import { Trash2, Pencil } from "lucide-react";
 import { Transaction } from "@shared/types";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
@@ -33,11 +33,13 @@ import {
 interface TransactionListProps {
   transactions: Transaction[];
   onDelete: (id: string) => void;
+  onEdit: (transaction: Transaction) => void;
   isFiltered?: boolean;
 }
 export function TransactionList({
   transactions,
   onDelete,
+  onEdit,
   isFiltered = false,
 }: TransactionListProps) {
   if (transactions.length === 0) {
@@ -83,7 +85,7 @@ export function TransactionList({
               <TableHead>Description</TableHead>
               <TableHead>Category</TableHead>
               <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="w-[80px]"></TableHead>
+              <TableHead className="w-[100px] text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -108,7 +110,10 @@ export function TransactionList({
                     {transaction.type === "income" ? "+" : "-"}
                     {formatCurrency(transaction.amount)}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right space-x-1">
+                    <Button variant="ghost" size="icon" onClick={() => onEdit(transaction)}>
+                      <Pencil className="h-4 w-4 text-muted-foreground hover:text-primary transition-colors" />
+                    </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="icon">
