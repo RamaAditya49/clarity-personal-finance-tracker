@@ -8,22 +8,22 @@ import { DollarSign, TrendingUp, TrendingDown } from "lucide-react";
 import { Transaction } from "@shared/types";
 import { formatCurrency } from "@/lib/utils";
 import { useMemo } from "react";
-import { isSameMonth } from "date-fns";
+import { subMonths, isAfter } from "date-fns";
 interface SummaryCardsProps {
   transactions: Transaction[];
 }
 export function SummaryCards({ transactions }: SummaryCardsProps) {
   const summary = useMemo(() => {
-    const now = new Date();
+    const oneMonthAgo = subMonths(new Date(), 1);
     return transactions.reduce(
       (acc, t) => {
-        const isCurrentMonth = isSameMonth(new Date(t.date), now);
+        const isRecent = isAfter(new Date(t.date), oneMonthAgo);
         if (t.type === "income") {
           acc.totalBalance += t.amount;
-          if (isCurrentMonth) acc.monthlyIncome += t.amount;
+          if (isRecent) acc.monthlyIncome += t.amount;
         } else {
           acc.totalBalance -= t.amount;
-          if (isCurrentMonth) acc.monthlyExpenses += t.amount;
+          if (isRecent) acc.monthlyExpenses += t.amount;
         }
         return acc;
       },
@@ -49,7 +49,7 @@ export function SummaryCards({ transactions }: SummaryCardsProps) {
       <Card className="transition-all duration-200 ease-in-out hover:shadow-md hover:-translate-y-1">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            This Month's Income
+            Income (Last 30d)
           </CardTitle>
           <TrendingUp className="h-4 w-4 text-emerald-500" />
         </CardHeader>
@@ -58,14 +58,14 @@ export function SummaryCards({ transactions }: SummaryCardsProps) {
             {formatCurrency(summary.monthlyIncome)}
           </div>
           <p className="text-xs text-muted-foreground">
-            Total earnings this calendar month
+            Total earnings in the last month
           </p>
         </CardContent>
       </Card>
       <Card className="transition-all duration-200 ease-in-out hover:shadow-md hover:-translate-y-1">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            This Month's Expenses
+            Expenses (Last 30d)
           </CardTitle>
           <TrendingDown className="h-4 w-4 text-red-500" />
         </CardHeader>
@@ -74,7 +74,7 @@ export function SummaryCards({ transactions }: SummaryCardsProps) {
             {formatCurrency(summary.monthlyExpenses)}
           </div>
           <p className="text-xs text-muted-foreground">
-            Total spending this calendar month
+            Total spending in the last month
           </p>
         </CardContent>
       </Card>

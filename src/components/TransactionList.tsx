@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2, TrendingUp, TrendingDown } from "lucide-react";
 import { Transaction } from "@shared/types";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
@@ -33,33 +33,23 @@ import {
 interface TransactionListProps {
   transactions: Transaction[];
   onDelete: (id: string) => void;
-  onEdit: (transaction: Transaction) => void;
-  isFiltered?: boolean;
 }
 export function TransactionList({
   transactions,
   onDelete,
-  onEdit,
-  isFiltered = false,
 }: TransactionListProps) {
   if (transactions.length === 0) {
     return (
       <Card className="mt-8">
         <CardHeader>
-          <CardTitle>
-            {isFiltered ? "No Matching Transactions" : "No Transactions Yet"}
-          </CardTitle>
+          <CardTitle>No Transactions Yet</CardTitle>
           <CardDescription>
-            {isFiltered
-              ? "Try adjusting your filters to find what you're looking for."
-              : "Start by adding your first income or expense."}
+            Start by adding your first income or expense.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            {isFiltered
-              ? "There are no transactions that match your current filter criteria."
-              : "Your transaction history will appear here."}
+            Your transaction history will appear here.
           </p>
         </CardContent>
       </Card>
@@ -68,13 +58,9 @@ export function TransactionList({
   return (
     <Card className="mt-8">
       <CardHeader>
-        <CardTitle>
-          {isFiltered ? "Filtered Transactions" : "Transaction History"}
-        </CardTitle>
+        <CardTitle>Transaction History</CardTitle>
         <CardDescription>
-          {isFiltered
-            ? "A list of transactions matching your filters."
-            : "A detailed list of your recent income and expenses."}
+          A detailed list of your recent income and expenses.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -85,7 +71,7 @@ export function TransactionList({
               <TableHead>Description</TableHead>
               <TableHead>Category</TableHead>
               <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="w-[100px] text-right">Actions</TableHead>
+              <TableHead className="w-[80px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -110,10 +96,7 @@ export function TransactionList({
                     {transaction.type === "income" ? "+" : "-"}
                     {formatCurrency(transaction.amount)}
                   </TableCell>
-                  <TableCell className="text-right space-x-1">
-                    <Button variant="ghost" size="icon" onClick={() => onEdit(transaction)}>
-                      <Pencil className="h-4 w-4 text-muted-foreground hover:text-primary transition-colors" />
-                    </Button>
+                  <TableCell className="text-right">
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="ghost" size="icon">

@@ -1,5 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -26,32 +27,53 @@ import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import {
-  transactionFormSchema,
-  TransactionFormValues,
-} from "@/lib/validators";
-import { useEffect } from "react";
-import { Category } from "@shared/types";
+import { Transaction } from "@shared/types";
+export const transactionFormSchema = z.object({
+  type: z.enum(["income", "expense"], {
+    required_error: "Please select a transaction type.",
+  }),
+  amount: z.coerce
+    .number({ required_error: "Please enter an amount." })
+    .positive("Amount must be positive."),
+  description: z.string().min(2, {
+    message: "Description must be at least 2 characters.",
+  }),
+  date: z.date({
+    required_error: "A date is required.",
+  }),
+  category: z.string().min(2, {
+    message: "Category is required.",
+  }),
+});
+export type TransactionFormValues = z.infer<typeof transactionFormSchema>;
+const categories = {
+  income: ["Salary", "Freelance", "Investment", "Bonus", "Other"],
+  expense: [
+    "Groceries",
+    "Rent/Mortgage",
+    "Utilities",
+    "Transport",
+    "Dining Out",
+    "Shopping",
+    "Health",
+    "Entertainment",
+    "Other",
+  ],
+};
 interface TransactionFormProps {
   onSubmit: (values: TransactionFormValues) => void;
   onCancel?: () => void;
-  initialData?: TransactionFormValues;
+  initialData?: Partial<Transaction>;
   isSubmitting?: boolean;
-  categories: {
-    income: Category[];
-    expense: Category[];
-  };
 }
 export function TransactionForm({
   onSubmit,
   onCancel,
-  initialData,
   isSubmitting,
-  categories,
 }: TransactionFormProps) {
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
-    defaultValues: initialData || {
+    defaultValues: {
       type: "expense",
       amount: undefined,
       description: "",
@@ -59,15 +81,7 @@ export function TransactionForm({
       category: "",
     },
   });
-  useEffect(() => {
-    if (initialData) {
-      form.reset(initialData);
-    }
-  }, [initialData, form]);
   const transactionType = form.watch("type");
-  const isEditing = !!initialData;
-  const currentCategories =
-    categories[transactionType]?.map((c) => c.name) || [];
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -77,13 +91,7 @@ export function TransactionForm({
           render={({ field }) => (
             <FormItem>
               <FormLabel>Type</FormLabel>
-              <Select
-                onValueChange={(value: "income" | "expense") => {
-                  field.onChange(value);
-                  form.setValue("category", ""); // Reset category on type change
-                }}
-                defaultValue={field.value}
-              >
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
                     <SelectValue placeholder="Select transaction type" />
@@ -112,15 +120,9 @@ export function TransactionForm({
                   <Input
                     type="number"
                     placeholder="0.00"
-                    step="0.01"
                     {...field}
                     className="pl-7"
-                    onChange={(e) => {
-                      const value = e.target.value;
-                      // react-hook-form expects a number or undefined for number inputs
-                      field.onChange(value === "" ? undefined : parseFloat(value));
-                    }}
-                    value={field.value ?? ""}
+                    onChange={(e) => field.onChange(parseFloat(e.target.value))}
                   />
                 </div>
               </FormControl>
@@ -150,8 +152,7 @@ export function TransactionForm({
                 <FormLabel>Category</FormLabel>
                 <Select
                   onValueChange={field.onChange}
-                  value={field.value}
-                  key={transactionType} // Re-mounts the component on type change
+                  defaultValue={field.value}
                 >
                   <FormControl>
                     <SelectTrigger>
@@ -159,7 +160,7 @@ export function TransactionForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {currentCategories.map((cat) => (
+                    {categories[transactionType].map((cat) => (
                       <SelectItem key={cat} value={cat}>
                         {cat}
                       </SelectItem>
@@ -219,13 +220,7 @@ export function TransactionForm({
             </Button>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting
-              ? isEditing
-                ? "Updating..."
-                : "Saving..."
-              : isEditing
-              ? "Update Transaction"
-              : "Save Transaction"}
+            {isSubmitting ? "Saving..." : "Save Transaction"}
           </Button>
         </div>
       </form>
