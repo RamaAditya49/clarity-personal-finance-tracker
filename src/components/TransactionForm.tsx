@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -28,24 +27,10 @@ import { CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Transaction } from "@shared/types";
-export const transactionFormSchema = z.object({
-  type: z.enum(["income", "expense"], {
-    required_error: "Please select a transaction type.",
-  }),
-  amount: z.coerce
-    .number({ required_error: "Please enter an amount." })
-    .positive("Amount must be positive."),
-  description: z.string().min(2, {
-    message: "Description must be at least 2 characters.",
-  }),
-  date: z.date({
-    required_error: "A date is required.",
-  }),
-  category: z.string().min(2, {
-    message: "Category is required.",
-  }),
-});
-export type TransactionFormValues = z.infer<typeof transactionFormSchema>;
+import {
+  transactionFormSchema,
+  TransactionFormValues,
+} from "@/lib/validators";
 const categories = {
   income: ["Salary", "Freelance", "Investment", "Bonus", "Other"],
   expense: [
@@ -120,9 +105,14 @@ export function TransactionForm({
                   <Input
                     type="number"
                     placeholder="0.00"
+                    step="0.01"
                     {...field}
                     className="pl-7"
-                    onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      field.onChange(value === "" ? undefined : parseFloat(value));
+                    }}
+                    value={field.value ?? ""}
                   />
                 </div>
               </FormControl>

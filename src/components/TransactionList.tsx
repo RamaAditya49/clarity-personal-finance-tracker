@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trash2, TrendingUp, TrendingDown } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Transaction } from "@shared/types";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
@@ -33,23 +33,31 @@ import {
 interface TransactionListProps {
   transactions: Transaction[];
   onDelete: (id: string) => void;
+  isFiltered?: boolean;
 }
 export function TransactionList({
   transactions,
   onDelete,
+  isFiltered = false,
 }: TransactionListProps) {
   if (transactions.length === 0) {
     return (
       <Card className="mt-8">
         <CardHeader>
-          <CardTitle>No Transactions Yet</CardTitle>
+          <CardTitle>
+            {isFiltered ? "No Matching Transactions" : "No Transactions Yet"}
+          </CardTitle>
           <CardDescription>
-            Start by adding your first income or expense.
+            {isFiltered
+              ? "Try adjusting your filters to find what you're looking for."
+              : "Start by adding your first income or expense."}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <p className="text-muted-foreground">
-            Your transaction history will appear here.
+            {isFiltered
+              ? "There are no transactions that match your current filter criteria."
+              : "Your transaction history will appear here."}
           </p>
         </CardContent>
       </Card>
@@ -58,9 +66,13 @@ export function TransactionList({
   return (
     <Card className="mt-8">
       <CardHeader>
-        <CardTitle>Transaction History</CardTitle>
+        <CardTitle>
+          {isFiltered ? "Filtered Transactions" : "Transaction History"}
+        </CardTitle>
         <CardDescription>
-          A detailed list of your recent income and expenses.
+          {isFiltered
+            ? "A list of transactions matching your filters."
+            : "A detailed list of your recent income and expenses."}
         </CardDescription>
       </CardHeader>
       <CardContent>

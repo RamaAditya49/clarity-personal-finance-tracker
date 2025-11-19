@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { SummaryCards } from "@/components/SummaryCards";
@@ -9,10 +9,20 @@ import { api } from "@/lib/api-client";
 import { Transaction } from "@shared/types";
 import { Toaster, toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  TransactionFilters,
+  Filters,
+} from "@/components/TransactionFilters";
+import { isWithinInterval } from "date-fns";
 export function HomePage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [filters, setFilters] = useState<Filters>({
+    type: "all",
+    category: "all",
+    dateRange: undefined,
+  });
   const fetchTransactions = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -38,11 +48,33 @@ export function HomePage() {
       toast.error("Failed to delete transaction.");
     }
   };
+  const allCategories = useMemo(() => {
+    const categories = new Set(transactions.map((t) => t.category));
+    return Array.from(categories).sort();
+  }, [transactions]);
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((t) => {
+      const typeMatch = filters.type === "all" || t.type === filters.type;
+      const categoryMatch =
+        filters.category === "all" || t.category === filters.category;
+      const dateMatch =
+        !filters.dateRange?.from ||
+        isWithinInterval(new Date(t.date), {
+          start: filters.dateRange.from,
+          end: filters.dateRange.to || new Date(),
+        });
+      return typeMatch && categoryMatch && dateMatch;
+    });
+  }, [transactions, filters]);
+  const isFiltered =
+    filters.type !== "all" ||
+    filters.category !== "all" ||
+    !!filters.dateRange;
   return (
     <div className="min-h-screen bg-muted/40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="py-8 md:py-10 lg:py-12">
-          <header className="flex items-center justify-between mb-8">
+          <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
             <div>
               <h1 className="text-4xl font-bold text-gray-900 dark:text-gray-100">
                 Clarity
@@ -54,7 +86,7 @@ export function HomePage() {
             <Button
               size="lg"
               onClick={() => setIsSheetOpen(true)}
-              className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95"
+              className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95 w-full sm:w-auto"
             >
               <PlusCircle className="h-5 w-5" />
               Add Transaction
@@ -73,11 +105,17 @@ export function HomePage() {
               </div>
             ) : (
               <>
-                <SummaryCards transactions={transactions} />
-                <CashflowChart transactions={transactions} />
+                <SummaryCards transactions={filteredTransactions} />
+                <TransactionFilters
+                  filters={filters}
+                  onFilterChange={setFilters}
+                  allCategories={allCategories}
+                />
+                <CashflowChart transactions={filteredTransactions} />
                 <TransactionList
-                  transactions={transactions}
+                  transactions={filteredTransactions}
                   onDelete={handleDeleteTransaction}
+                  isFiltered={isFiltered}
                 />
               </>
             )}
@@ -91,7 +129,7 @@ export function HomePage() {
       />
       <Toaster richColors position="top-right" />
       <footer className="py-6 text-center text-muted-foreground/80">
-        <p>Built with ❤��� at Cloudflare</p>
+        <p>Built with ❤️ at Cloudflare</p>
       </footer>
     </div>
   );
