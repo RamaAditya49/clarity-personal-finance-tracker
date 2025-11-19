@@ -2,7 +2,7 @@
  * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
  */
 import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage, Transaction, Category } from "@shared/types";
+import type { User, Chat, ChatMessage, Transaction, Category, Budget } from "@shared/types";
 import { MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
 // USER ENTITY: one DO instance per user
 export class UserEntity extends IndexedEntity<User> {
@@ -67,4 +67,16 @@ export class CategoryEntity extends IndexedEntity<Category> {
     type: "expense",
   };
   static seedData = SEED_CATEGORIES;
+}
+// BUDGET ENTITY
+export class BudgetEntity extends IndexedEntity<Budget> {
+  static readonly entityName = "budget";
+  static readonly indexName = "budgets";
+  static readonly initialState: Budget = {
+    id: "",
+    categoryId: "",
+    categoryName: "",
+    amount: 0,
+    month: "", // YYYY-MM
+  };
 }

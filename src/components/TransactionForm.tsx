@@ -117,6 +117,7 @@ export function TransactionForm({
                     className="pl-7"
                     onChange={(e) => {
                       const value = e.target.value;
+                      // react-hook-form expects a number or undefined for number inputs
                       field.onChange(value === "" ? undefined : parseFloat(value));
                     }}
                     value={field.value ?? ""}
@@ -150,7 +151,7 @@ export function TransactionForm({
                 <Select
                   onValueChange={field.onChange}
                   value={field.value}
-                  key={transactionType}
+                  key={transactionType} // Re-mounts the component on type change
                 >
                   <FormControl>
                     <SelectTrigger>

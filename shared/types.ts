@@ -16,6 +16,13 @@ export interface Category {
   name: string;
   type: "income" | "expense";
 }
+export interface Budget {
+  id: string; // YYYY-MM:categoryId
+  categoryId: string;
+  categoryName: string;
+  amount: number; // in cents
+  month: string; // YYYY-MM
+}
 // Minimal real-world chat example types (shared by frontend and worker)
 export interface User {
   id: string;

@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Settings } from "lucide-react";
+import { PlusCircle, Settings, Target } from "lucide-react";
 import { SummaryCards } from "@/components/SummaryCards";
 import { TransactionList } from "@/components/TransactionList";
 import { CashflowChart } from "@/components/CashflowChart";
 import { EditTransactionSheet } from "@/components/EditTransactionSheet";
 import { api } from "@/lib/api-client";
-import { Transaction, Category } from "@shared/types";
+import { Transaction, Category, Budget } from "@shared/types";
 import { Toaster, toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -16,11 +16,15 @@ import {
 import { isWithinInterval } from "date-fns";
 import { CategoryBreakdownChart } from "@/components/CategoryBreakdownChart";
 import { Link } from "react-router-dom";
+import { BudgetTracker } from "@/components/BudgetTracker";
+import { SetBudgetDialog } from "@/components/SetBudgetDialog";
 export function HomePage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<Transaction | null>(null);
   const [filters, setFilters] = useState<Filters>({
@@ -29,22 +33,38 @@ export function HomePage() {
     dateRange: undefined,
   });
   const fetchData = useCallback(async () => {
-    // Only show skeleton on initial load
-    if (transactions.length === 0) setIsLoading(true);
-    try {
-      const [transactionsData, categoriesData] = await Promise.all([
-        api<Transaction[]>("/api/transactions"),
-        api<Category[]>("/api/categories"),
-      ]);
-      setTransactions(transactionsData);
-      setCategories(categoriesData);
-    } catch (error) {
-      console.error("Failed to fetch data:", error);
-      toast.error("Failed to load data. Please refresh the page.");
-    } finally {
-      setIsLoading(false);
+    if (isLoading) { // Only set loading on the very first fetch
+      try {
+        const [transactionsData, categoriesData, budgetsData] = await Promise.all([
+          api<Transaction[]>("/api/transactions"),
+          api<Category[]>("/api/categories"),
+          api<Budget[]>("/api/budgets"),
+        ]);
+        setTransactions(transactionsData);
+        setCategories(categoriesData);
+        setBudgets(budgetsData);
+      } catch (error) {
+        console.error("Failed to fetch data:", error);
+        toast.error("Failed to load data. Please refresh the page.");
+      } finally {
+        setIsLoading(false);
+      }
+    } else { // For subsequent fetches, don't show skeleton
+      try {
+        const [transactionsData, categoriesData, budgetsData] = await Promise.all([
+          api<Transaction[]>("/api/transactions"),
+          api<Category[]>("/api/categories"),
+          api<Budget[]>("/api/budgets"),
+        ]);
+        setTransactions(transactionsData);
+        setCategories(categoriesData);
+        setBudgets(budgetsData);
+      } catch (error) {
+        console.error("Failed to refetch data:", error);
+        toast.error("Failed to refresh data.");
+      }
     }
-  }, [transactions.length]);
+  }, [isLoading]);
   useEffect(() => {
     fetchData();
   }, [fetchData]);
@@ -52,7 +72,7 @@ export function HomePage() {
     try {
       await api(`/api/transactions/${id}`, { method: "DELETE" });
       toast.success("Transaction deleted successfully!");
-      fetchData(); // Refetch all data
+      fetchData();
     } catch (error) {
       console.error("Failed to delete transaction:", error);
       toast.error("Failed to delete transaction.");
@@ -70,10 +90,6 @@ export function HomePage() {
     setIsSheetOpen(false);
     setEditingTransaction(null);
   };
-  const allCategories = useMemo(() => {
-    const categoryNames = new Set(transactions.map((t) => t.category));
-    return Array.from(categoryNames).sort();
-  }, [transactions]);
   const categorizedCategories = useMemo(() => {
     return categories.reduce(
       (acc, category) => {
@@ -87,6 +103,10 @@ export function HomePage() {
       { income: [] as Category[], expense: [] as Category[] }
     );
   }, [categories]);
+  const allCategories = useMemo(() => {
+    const categoryNames = new Set(transactions.map((t) => t.category));
+    return Array.from(categoryNames).sort();
+  }, [transactions]);
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
       const typeMatch = filters.type === "all" || t.type === filters.type;
@@ -118,12 +138,16 @@ export function HomePage() {
                 Your personal finance dashboard.
               </p>
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
               <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
                 <Link to="/categories" className="flex items-center gap-2">
                   <Settings className="h-5 w-5" />
                   Manage Categories
                 </Link>
+              </Button>
+              <Button variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => setIsBudgetDialogOpen(true)}>
+                <Target className="h-5 w-5 mr-2" />
+                Set Budgets
               </Button>
               <Button
                 size="lg"
@@ -148,7 +172,7 @@ export function HomePage() {
               </div>
             ) : (
               <>
-                <SummaryCards transactions={filteredTransactions} />
+                <SummaryCards transactions={transactions} />
                 <TransactionFilters
                   filters={filters}
                   onFilterChange={setFilters}
@@ -164,6 +188,7 @@ export function HomePage() {
                     />
                   </div>
                 </div>
+                <BudgetTracker budgets={budgets} transactions={transactions} />
                 <TransactionList
                   transactions={filteredTransactions}
                   onDelete={handleDeleteTransaction}
@@ -181,6 +206,13 @@ export function HomePage() {
         onSuccess={fetchData}
         initialData={editingTransaction}
         categories={categorizedCategories}
+      />
+      <SetBudgetDialog
+        isOpen={isBudgetDialogOpen}
+        onClose={() => setIsBudgetDialogOpen(false)}
+        onSuccess={fetchData}
+        expenseCategories={categorizedCategories.expense}
+        budgets={budgets}
       />
       <Toaster richColors position="top-right" />
       <footer className="py-6 text-center text-muted-foreground/80">

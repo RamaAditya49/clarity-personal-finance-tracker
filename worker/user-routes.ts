@@ -1,9 +1,10 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { UserEntity, ChatBoardEntity, TransactionEntity, CategoryEntity } from "./entities";
+import { UserEntity, ChatBoardEntity, TransactionEntity, CategoryEntity, BudgetEntity } from "./entities";
 import { ok, bad, notFound, isStr } from './core-utils';
 import { z } from 'zod';
-import type { Transaction, Category } from "@shared/types";
+import type { Transaction, Category, Budget } from "@shared/types";
+import { format } from "date-fns";
 const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
   amount: z.number().int().positive(),
@@ -14,6 +15,10 @@ const transactionSchema = z.object({
 const categorySchema = z.object({
   name: z.string().min(1, "Name is required"),
   type: z.enum(["income", "expense"]),
+});
+const budgetSchema = z.object({
+  categoryId: z.string().min(1),
+  amount: z.number().int().positive(),
 });
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/test', (c) => c.json({ success: true, data: { name: 'CF Workers Demo' }}));
@@ -102,6 +107,39 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
       return notFound(c, 'Category not found');
     }
     return ok(c, { id, deleted });
+  });
+  // BUDGETS
+  app.get('/api/budgets', async (c) => {
+    const { items } = await BudgetEntity.list(c.env);
+    return ok(c, items);
+  });
+  app.post('/api/budgets', async (c) => {
+    const body = await c.req.json();
+    const parsed = budgetSchema.safeParse(body);
+    if (!parsed.success) {
+      return bad(c, 'Invalid budget data');
+    }
+    const { categoryId, amount } = parsed.data;
+    const categoryEntity = new CategoryEntity(c.env, categoryId);
+    if (!(await categoryEntity.exists())) {
+      return notFound(c, 'Category not found');
+    }
+    const category = await categoryEntity.getState();
+    const month = format(new Date(), "yyyy-MM");
+    const budgetId = `${month}:${categoryId}`;
+    const budget: Budget = {
+      id: budgetId,
+      categoryId,
+      categoryName: category.name,
+      amount,
+      month,
+    };
+    const budgetEntity = new BudgetEntity(c.env, budgetId);
+    await budgetEntity.save(budget);
+    // Add to index if it's a new budget
+    const index = new (BudgetEntity.getIndex())(c.env);
+    await index.add(budgetId);
+    return ok(c, budget);
   });
   // USERS
   app.get('/api/users', async (c) => {
