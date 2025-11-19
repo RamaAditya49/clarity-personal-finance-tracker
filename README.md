@@ -1,6 +1,6 @@
 # Clarity: Personal Finance Tracker
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/RamaAditya49/clarity-personal-finance-tracker)
 
 Clarity is a minimalist, visually-driven personal finance tracker designed for simplicity and elegance. The application enables users to effortlessly monitor their income and expenses through a clean, intuitive interface. The core of the application is a central dashboard that provides an at-a-glance overview of the user's financial health, including total balance, monthly income, and monthly expenses, visualized with subtle charts.
 
@@ -76,7 +76,7 @@ This project is configured for seamless deployment to Cloudflare's global networ
 
 Alternatively, you can deploy directly from your GitHub repository using the button below.
 
-[cloudflarebutton]
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/RamaAditya49/clarity-personal-finance-tracker)
 
 ## Project Structure
 
