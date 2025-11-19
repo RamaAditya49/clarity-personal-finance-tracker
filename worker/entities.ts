@@ -2,7 +2,7 @@
  * Minimal real-world demo: One Durable Object instance per entity (User, ChatBoard), with Indexes for listing.
  */
 import { IndexedEntity } from "./core-utils";
-import type { User, Chat, ChatMessage, Transaction } from "@shared/types";
+import type { User, Chat, ChatMessage, Transaction, Category } from "@shared/types";
 import { MOCK_CHAT_MESSAGES, MOCK_CHATS, MOCK_USERS } from "@shared/mock-data";
 // USER ENTITY: one DO instance per user
 export class UserEntity extends IndexedEntity<User> {
@@ -44,4 +44,27 @@ export class TransactionEntity extends IndexedEntity<Transaction> {
     description: "",
     date: new Date().toISOString(),
   };
+}
+// CATEGORY ENTITY
+const SEED_CATEGORIES: Category[] = [
+  // Income
+  { id: crypto.randomUUID(), name: "Salary", type: "income" },
+  { id: crypto.randomUUID(), name: "Freelance", type: "income" },
+  { id: crypto.randomUUID(), name: "Investment", type: "income" },
+  // Expense
+  { id: crypto.randomUUID(), name: "Groceries", type: "expense" },
+  { id: crypto.randomUUID(), name: "Rent/Mortgage", type: "expense" },
+  { id: crypto.randomUUID(), name: "Utilities", type: "expense" },
+  { id: crypto.randomUUID(), name: "Transport", type: "expense" },
+  { id: crypto.randomUUID(), name: "Dining Out", type: "expense" },
+];
+export class CategoryEntity extends IndexedEntity<Category> {
+  static readonly entityName = "category";
+  static readonly indexName = "categories";
+  static readonly initialState: Category = {
+    id: "",
+    name: "",
+    type: "expense",
+  };
+  static seedData = SEED_CATEGORIES;
 }

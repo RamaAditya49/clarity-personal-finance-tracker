@@ -1,15 +1,19 @@
 import { Hono } from "hono";
 import type { Env } from './core-utils';
-import { UserEntity, ChatBoardEntity, TransactionEntity } from "./entities";
+import { UserEntity, ChatBoardEntity, TransactionEntity, CategoryEntity } from "./entities";
 import { ok, bad, notFound, isStr } from './core-utils';
 import { z } from 'zod';
-import type { Transaction } from "@shared/types";
+import type { Transaction, Category } from "@shared/types";
 const transactionSchema = z.object({
   type: z.enum(["income", "expense"]),
   amount: z.number().int().positive(),
   category: z.string().min(1),
   description: z.string().min(1),
   date: z.string().datetime(),
+});
+const categorySchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  type: z.enum(["income", "expense"]),
 });
 export function userRoutes(app: Hono<{ Bindings: Env }>) {
   app.get('/api/test', (c) => c.json({ success: true, data: { name: 'CF Workers Demo' }}));
@@ -54,6 +58,48 @@ export function userRoutes(app: Hono<{ Bindings: Env }>) {
     const deleted = await TransactionEntity.delete(c.env, id);
     if (!deleted) {
       return notFound(c, 'Transaction not found');
+    }
+    return ok(c, { id, deleted });
+  });
+  // CATEGORIES
+  app.get('/api/categories', async (c) => {
+    await CategoryEntity.ensureSeed(c.env);
+    const { items } = await CategoryEntity.list(c.env);
+    return ok(c, items);
+  });
+  app.post('/api/categories', async (c) => {
+    const body = await c.req.json();
+    const parsed = categorySchema.safeParse(body);
+    if (!parsed.success) {
+      return bad(c, 'Invalid category data');
+    }
+    const newCategory: Category = {
+      id: crypto.randomUUID(),
+      ...parsed.data,
+    };
+    const created = await CategoryEntity.create(c.env, newCategory);
+    return ok(c, created);
+  });
+  app.put('/api/categories/:id', async (c) => {
+    const id = c.req.param('id');
+    const body = await c.req.json();
+    const parsed = categorySchema.safeParse(body);
+    if (!parsed.success) {
+      return bad(c, 'Invalid category data');
+    }
+    const entity = new CategoryEntity(c.env, id);
+    if (!(await entity.exists())) {
+      return notFound(c, 'Category not found');
+    }
+    const updatedCategoryData: Category = { id, ...parsed.data };
+    await entity.save(updatedCategoryData);
+    return ok(c, updatedCategoryData);
+  });
+  app.delete('/api/categories/:id', async (c) => {
+    const id = c.req.param('id');
+    const deleted = await CategoryEntity.delete(c.env, id);
+    if (!deleted) {
+      return notFound(c, 'Category not found');
     }
     return ok(c, { id, deleted });
   });

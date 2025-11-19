@@ -11,6 +11,11 @@ export interface Transaction {
   description: string;
   date: string; // ISO 8601 string
 }
+export interface Category {
+  id: string;
+  name: string;
+  type: "income" | "expense";
+}
 // Minimal real-world chat example types (shared by frontend and worker)
 export interface User {
   id: string;

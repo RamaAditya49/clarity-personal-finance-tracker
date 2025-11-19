@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Settings } from "lucide-react";
 import { SummaryCards } from "@/components/SummaryCards";
 import { TransactionList } from "@/components/TransactionList";
 import { CashflowChart } from "@/components/CashflowChart";
 import { EditTransactionSheet } from "@/components/EditTransactionSheet";
 import { api } from "@/lib/api-client";
-import { Transaction } from "@shared/types";
+import { Transaction, Category } from "@shared/types";
 import { Toaster, toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -15,37 +15,44 @@ import {
 } from "@/components/TransactionFilters";
 import { isWithinInterval } from "date-fns";
 import { CategoryBreakdownChart } from "@/components/CategoryBreakdownChart";
+import { Link } from "react-router-dom";
 export function HomePage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
   const [filters, setFilters] = useState<Filters>({
     type: "all",
     category: "all",
     dateRange: undefined,
   });
-  const fetchTransactions = useCallback(async () => {
-    // Don't set loading to true on refetch, only initial load
+  const fetchData = useCallback(async () => {
+    // Only show skeleton on initial load
     if (transactions.length === 0) setIsLoading(true);
     try {
-      const data = await api<Transaction[]>("/api/transactions");
-      setTransactions(data);
+      const [transactionsData, categoriesData] = await Promise.all([
+        api<Transaction[]>("/api/transactions"),
+        api<Category[]>("/api/categories"),
+      ]);
+      setTransactions(transactionsData);
+      setCategories(categoriesData);
     } catch (error) {
-      console.error("Failed to fetch transactions:", error);
-      toast.error("Failed to load transactions.");
+      console.error("Failed to fetch data:", error);
+      toast.error("Failed to load data. Please refresh the page.");
     } finally {
       setIsLoading(false);
     }
   }, [transactions.length]);
   useEffect(() => {
-    fetchTransactions();
-  }, [fetchTransactions]);
+    fetchData();
+  }, [fetchData]);
   const handleDeleteTransaction = async (id: string) => {
     try {
       await api(`/api/transactions/${id}`, { method: "DELETE" });
       toast.success("Transaction deleted successfully!");
-      fetchTransactions(); // Refetch after delete
+      fetchData(); // Refetch all data
     } catch (error) {
       console.error("Failed to delete transaction:", error);
       toast.error("Failed to delete transaction.");
@@ -64,9 +71,22 @@ export function HomePage() {
     setEditingTransaction(null);
   };
   const allCategories = useMemo(() => {
-    const categories = new Set(transactions.map((t) => t.category));
-    return Array.from(categories).sort();
+    const categoryNames = new Set(transactions.map((t) => t.category));
+    return Array.from(categoryNames).sort();
   }, [transactions]);
+  const categorizedCategories = useMemo(() => {
+    return categories.reduce(
+      (acc, category) => {
+        if (category.type === "income") {
+          acc.income.push(category);
+        } else {
+          acc.expense.push(category);
+        }
+        return acc;
+      },
+      { income: [] as Category[], expense: [] as Category[] }
+    );
+  }, [categories]);
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
       const typeMatch = filters.type === "all" || t.type === filters.type;
@@ -98,14 +118,22 @@ export function HomePage() {
                 Your personal finance dashboard.
               </p>
             </div>
-            <Button
-              size="lg"
-              onClick={handleAddTransaction}
-              className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95 w-full sm:w-auto"
-            >
-              <PlusCircle className="h-5 w-5" />
-              Add Transaction
-            </Button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
+                <Link to="/categories" className="flex items-center gap-2">
+                  <Settings className="h-5 w-5" />
+                  Manage Categories
+                </Link>
+              </Button>
+              <Button
+                size="lg"
+                onClick={handleAddTransaction}
+                className="flex items-center gap-2 transition-transform duration-200 hover:scale-105 active:scale-95 w-full sm:w-auto"
+              >
+                <PlusCircle className="h-5 w-5" />
+                Add Transaction
+              </Button>
+            </div>
           </header>
           <main className="space-y-8">
             {isLoading ? (
@@ -131,7 +159,9 @@ export function HomePage() {
                     <CashflowChart transactions={filteredTransactions} />
                   </div>
                   <div className="lg:col-span-2">
-                    <CategoryBreakdownChart transactions={filteredTransactions} />
+                    <CategoryBreakdownChart
+                      transactions={filteredTransactions}
+                    />
                   </div>
                 </div>
                 <TransactionList
@@ -148,8 +178,9 @@ export function HomePage() {
       <EditTransactionSheet
         isOpen={isSheetOpen}
         onClose={handleCloseSheet}
-        onSuccess={fetchTransactions}
+        onSuccess={fetchData}
         initialData={editingTransaction}
+        categories={categorizedCategories}
       />
       <Toaster richColors position="top-right" />
       <footer className="py-6 text-center text-muted-foreground/80">

@@ -31,31 +31,23 @@ import {
   TransactionFormValues,
 } from "@/lib/validators";
 import { useEffect } from "react";
-const categories = {
-  income: ["Salary", "Freelance", "Investment", "Bonus", "Other"],
-  expense: [
-    "Groceries",
-    "Rent/Mortgage",
-    "Utilities",
-    "Transport",
-    "Dining Out",
-    "Shopping",
-    "Health",
-    "Entertainment",
-    "Other",
-  ],
-};
+import { Category } from "@shared/types";
 interface TransactionFormProps {
   onSubmit: (values: TransactionFormValues) => void;
   onCancel?: () => void;
   initialData?: TransactionFormValues;
   isSubmitting?: boolean;
+  categories: {
+    income: Category[];
+    expense: Category[];
+  };
 }
 export function TransactionForm({
   onSubmit,
   onCancel,
   initialData,
   isSubmitting,
+  categories,
 }: TransactionFormProps) {
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema),
@@ -74,6 +66,8 @@ export function TransactionForm({
   }, [initialData, form]);
   const transactionType = form.watch("type");
   const isEditing = !!initialData;
+  const currentCategories =
+    categories[transactionType]?.map((c) => c.name) || [];
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -84,7 +78,7 @@ export function TransactionForm({
             <FormItem>
               <FormLabel>Type</FormLabel>
               <Select
-                onValueChange={(value) => {
+                onValueChange={(value: "income" | "expense") => {
                   field.onChange(value);
                   form.setValue("category", ""); // Reset category on type change
                 }}
@@ -164,7 +158,7 @@ export function TransactionForm({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {categories[transactionType].map((cat) => (
+                    {currentCategories.map((cat) => (
                       <SelectItem key={cat} value={cat}>
                         {cat}
                       </SelectItem>
